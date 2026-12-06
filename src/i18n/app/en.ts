@@ -1177,6 +1177,11 @@ const en: AppMessages = {
       queueTitle: "Document {n} of {total}",
       queueDone: "Queue finished",
       queueSummary: "{n} of {total} documents signed or approved.",
+      queueResult: "{done} completed · {skipped} skipped · {failed} with errors.",
+      queueRetrySkipped: "Back to skipped ({n})",
+      queueCertificate: "This document requires a digital certificate (A1 or A3).",
+      queueCertificateStart:
+        "From here on, documents require a digital certificate: keep your token or A1 at hand to sign them all in sequence.",
       skip: "Skip this one",
       stop: "Stop",
       refuseTitle: "Return {n} document(s) for correction",
@@ -1237,7 +1242,7 @@ const en: AppMessages = {
     batchLinkHint:
       "SignDoc sends a single link to your email. With it you sign and approve all pending documents at once, without logging in.",
     batchLinkSent:
-      "We sent {email} a SignDoc email with a link to sign and approve everything at once. Check your spam folder too.",
+      'We sent {email} the email "Documentos aguardam sua ação" (documents awaiting your action) from noreply@s.signdocmd.com.br. Open it soon: the link expires. If you don\'t see it, check your spam folder.',
     tabs: { all: "All", waiting: "Waiting", forMe: "For me", concluded: "Completed" },
     empty: "No documents here yet.",
     emptyAction: "Sign a document",

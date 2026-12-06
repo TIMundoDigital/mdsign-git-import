@@ -16,6 +16,8 @@ export type ParticipantRow = {
   /** Quórum: grupo e quantas pessoas do grupo precisam agir. */
   rule_name?: string | null;
   rule_required?: number | null;
+  /** Autenticação exigida ("qualified" = só certificado digital). */
+  auth_level?: string | null;
 };
 
 export type DocumentRow = {
@@ -38,7 +40,7 @@ export const isReturned = (d: Pick<DocumentRow, "status" | "refusal_kind">) =>
   d.status === "refused" && d.refusal_kind !== "reject";
 
 export const documentSelect =
-  "id, name, kind, status, refusal_kind, created_at, updated_at, concluded_at, created_by, folder_id, document_participants (id, user_id, name, email, phone, role, step, status, delegated_from_name, rule_name, rule_required)";
+  "id, name, kind, status, refusal_kind, created_at, updated_at, concluded_at, created_by, folder_id, document_participants (id, user_id, name, email, phone, role, step, status, delegated_from_name, rule_name, rule_required, auth_level)";
 
 /** Status em linguagem humana (PRD §26): "Aguardando assinatura de João Silva". */
 export function humanStatus(
@@ -88,17 +90,24 @@ export function formatDate(iso: string, locale: string) {
   }).format(new Date(iso));
 }
 
+/** A ação pede certificado digital (nível "qualified": sem assinatura eletrônica). */
+export const needsCertificate = (p: { auth_level?: string | null } | undefined) =>
+  p?.auth_level === "qualified";
+
 /**
- * Fila "Assinar todos": documentos com ação minha pendente, assinaturas (e testemunhos)
- * primeiro e aprovações depois, mantendo a ordem da lista.
+ * Fila "Assinar todos": documentos com ação minha pendente, na ordem da lista, em três grupos:
+ * assinaturas (e testemunhos), aprovações e, por último, as que pedem certificado digital, para
+ * a pessoa usar o token uma vez, em sequência.
  */
 export function pendingQueue<T>(
   docs: T[],
-  myAction: (d: T) => { role: ParticipantRow["role"] } | undefined,
+  myAction: (d: T) => { role: ParticipantRow["role"]; auth_level?: string | null } | undefined,
 ): T[] {
+  const group = (d: T) => {
+    const a = myAction(d)!;
+    if (needsCertificate(a)) return 2;
+    return a.role === "approver" ? 1 : 0;
+  };
   const mine = docs.filter((d) => myAction(d));
-  return [
-    ...mine.filter((d) => myAction(d)!.role !== "approver"),
-    ...mine.filter((d) => myAction(d)!.role === "approver"),
-  ];
+  return [0, 1, 2].flatMap((g) => mine.filter((d) => group(d) === g));
 }

@@ -21,13 +21,32 @@ import { SigningFrame } from "./signing-frame";
  * Assinar/aprovar em lote, com segurança: o motor não permite assinar no lugar de ninguém
  * nem em lote pela API. Então abrimos a cerimônia de cada documento, uma após a outra — cada
  * assinatura continua individual, com a autenticação exigida, e é registrada por documento.
+ * No fim, o resumo separa concluídos, pulados e com erro, e os pulados podem ser retomados.
  */
-export function SigningQueue({ docs, onClose }: { docs: DocumentRow[]; onClose: () => void }) {
+type Outcome = "done" | "skipped" | "failed";
+
+export function SigningQueue({
+  docs,
+  onClose,
+  isCertificate = () => false,
+}: {
+  docs: DocumentRow[];
+  onClose: () => void;
+  /** O documento pede certificado digital (a fila avisa para ter o token à mão). */
+  isCertificate?: (d: DocumentRow) => boolean;
+}) {
   const { t, f } = useAppI18n();
+  const q = t.documents.batch;
+  const [list, setList] = useState(docs);
   const [index, setIndex] = useState(0);
   const [embedUrl, setEmbedUrl] = useState<string | null>(null);
-  const [done, setDone] = useState(0);
-  const doc = docs[index];
+  const [outcome, setOutcome] = useState<Record<string, Outcome>>({});
+  const doc = list[index];
+
+  const next = (o: Outcome) => {
+    if (doc) setOutcome((m) => ({ ...m, [doc.id]: o }));
+    setIndex((i) => i + 1);
+  };
 
   useEffect(() => {
     if (!doc) return;
@@ -36,48 +55,62 @@ export function SigningQueue({ docs, onClose }: { docs: DocumentRow[]; onClose: 
       .then((r) => setEmbedUrl(r.embedUrl))
       .catch((e) => {
         toast.error(`${doc.name}: ${errorText(t, e)}`);
+        setOutcome((m) => ({ ...m, [doc.id]: "failed" }));
         setIndex((i) => i + 1);
       });
   }, [doc, t]);
 
   const finished = !doc;
+  const count = (o: Outcome) => Object.values(outcome).filter((v) => v === o).length;
+  const skipped = docs.filter((d) => outcome[d.id] === "skipped");
+  const certificate = doc ? isCertificate(doc) : false;
+  // Primeiro documento com certificado depois de outros sem: avisa a troca de forma de assinar.
+  const firstCertificate = certificate && index > 0 && !isCertificate(list[index - 1]!);
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[94svh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>
             {finished
-              ? t.documents.batch.queueDone
-              : f(t.documents.batch.queueTitle, {
-                  n: String(index + 1),
-                  total: String(docs.length),
-                })}
+              ? q.queueDone
+              : f(q.queueTitle, { n: String(index + 1), total: String(list.length) })}
           </DialogTitle>
           <DialogDescription>
             {finished
-              ? f(t.documents.batch.queueSummary, { n: String(done), total: String(docs.length) })
+              ? f(q.queueResult, {
+                  done: String(count("done")),
+                  skipped: String(count("skipped")),
+                  failed: String(count("failed")),
+                })
               : doc.name}
           </DialogDescription>
         </DialogHeader>
-        {docs.length > 1 && (
+        {list.length > 1 && (
           <div className="grid gap-1.5">
             <div
               className="h-1.5 overflow-hidden rounded-full bg-muted"
               role="progressbar"
-              aria-label={t.documents.batch.queueProgress}
+              aria-label={q.queueProgress}
               aria-valuemin={0}
-              aria-valuemax={docs.length}
-              aria-valuenow={Math.min(index, docs.length)}
+              aria-valuemax={list.length}
+              aria-valuenow={Math.min(index, list.length)}
             >
               <div
                 className="h-full rounded-full bg-brand transition-all"
-                style={{ width: `${(Math.min(index, docs.length) / docs.length) * 100}%` }}
+                style={{ width: `${(Math.min(index, list.length) / list.length) * 100}%` }}
               />
             </div>
-            {!finished && (
-              <p className="text-xs text-muted-foreground">{t.documents.batch.queueAuto}</p>
-            )}
+            {!finished && <p className="text-xs text-muted-foreground">{q.queueAuto}</p>}
           </div>
+        )}
+        {certificate && (
+          <p
+            className="rounded-lg border border-brand/30 bg-brand-soft/60 p-2.5 text-sm"
+            role="note"
+          >
+            {firstCertificate ? q.queueCertificateStart : q.queueCertificate}
+          </p>
         )}
         {!finished &&
           (embedUrl ? (
@@ -86,8 +119,7 @@ export function SigningQueue({ docs, onClose }: { docs: DocumentRow[]; onClose: 
               embedUrl={embedUrl}
               onSigned={() => {
                 void documentAction(doc.id, "sync").catch(() => undefined);
-                setDone((n) => n + 1);
-                setIndex((i) => i + 1);
+                next("done");
               }}
               onError={() => toast.error(t.errors["widget"] ?? t.common.genericError)}
             />
@@ -97,10 +129,21 @@ export function SigningQueue({ docs, onClose }: { docs: DocumentRow[]; onClose: 
               {t.common.loading}
             </p>
           ))}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {!finished && (
-            <Button variant="outline" onClick={() => setIndex((i) => i + 1)}>
-              {t.documents.batch.skip}
+            <Button variant="outline" onClick={() => next("skipped")}>
+              {q.skip}
+            </Button>
+          )}
+          {finished && skipped.length > 0 && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setList(skipped);
+                setIndex(0);
+              }}
+            >
+              {f(q.queueRetrySkipped, { n: String(skipped.length) })}
             </Button>
           )}
           <Button
@@ -108,7 +151,7 @@ export function SigningQueue({ docs, onClose }: { docs: DocumentRow[]; onClose: 
             variant={finished ? "default" : "ghost"}
             onClick={onClose}
           >
-            {finished ? t.common.close : t.documents.batch.stop}
+            {finished ? t.common.close : q.stop}
           </Button>
         </div>
       </DialogContent>

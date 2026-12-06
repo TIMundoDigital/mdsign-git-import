@@ -10,7 +10,8 @@ import { runBilling } from "../_shared/billing.ts";
 import { enqueueChannels } from "../_shared/notifications.ts";
 import { runAccountPurge, runRetention } from "../_shared/retention.ts";
 import { syncDocument } from "../_shared/documents.ts";
-import { signdoc } from "../_shared/signdoc.ts";
+import { batchRemindersEnabled, signdoc } from "../_shared/signdoc.ts";
+import { splitReminders } from "../_shared/reminder-groups.ts";
 
 const SECRET = Deno.env.get("CRON_SECRET") ?? "";
 const DAY = 24 * 60 * 60 * 1000;
@@ -36,7 +37,19 @@ Deno.serve(async (req) => {
     .limit(200);
 
   let sent = 0;
+  let grouped = 0;
   const now = Date.now();
+  type Due = {
+    doc: NonNullable<typeof docs>[number];
+    p: {
+      id: string;
+      name: string;
+      email: string;
+      engine_flow_action_id: string | null;
+      reminder_count: number;
+    };
+  };
+  const due: Due[] = [];
   for (const doc of docs ?? []) {
     await admin
       .from("documents")
@@ -51,40 +64,63 @@ Deno.serve(async (req) => {
     }
     const { data: fresh } = await admin
       .from("document_participants")
-      .select("id, name, status, engine_flow_action_id, last_reminded_at, reminder_count")
+      .select("id, name, email, status, engine_flow_action_id, last_reminded_at, reminder_count")
       .eq("document_id", doc.id)
       .eq("status", "pending");
     for (const p of fresh ?? []) {
       if (!p.engine_flow_action_id || p.reminder_count >= doc.reminder_max) continue;
-      const due = p.last_reminded_at
+      const at = p.last_reminded_at
         ? new Date(p.last_reminded_at).getTime() + doc.reminder_every_days * DAY
         : new Date(doc.created_at).getTime() + doc.reminder_first_days * DAY;
-      if (now < due) continue;
-      try {
-        // E-mail próprio: o lembrete sai do MDSign (o motor não é acionado, para não dobrar).
-        if (!doc.own_email) await signdoc.remind(doc.engine_document_id, p.engine_flow_action_id);
-        await enqueueChannels(doc.id, [p.id], "reminder");
-        await admin
-          .from("document_participants")
-          .update({
-            last_reminded_at: new Date().toISOString(),
-            reminder_count: p.reminder_count + 1,
-          })
-          .eq("id", p.id)
-          // Só conta se ninguém contou antes (lembrete manual ao mesmo tempo).
-          .eq("reminder_count", p.reminder_count);
-        await admin.from("document_events").insert({
-          document_id: doc.id,
-          organization_id: doc.organization_id,
-          type: "participant.reminded",
-          actor_name: p.name,
-          source: "mdsign",
-          data: { automatic: true },
-        });
-        sent++;
-      } catch (e) {
-        console.error("reminder", doc.id, p.id, e);
-      }
+      if (now < at) continue;
+      due.push({ doc, p });
+    }
+  }
+
+  // Conta o lembrete (só se ninguém contou antes, como um lembrete manual ao mesmo tempo).
+  const record = async ({ doc, p }: Due, data: Record<string, unknown>) => {
+    await admin
+      .from("document_participants")
+      .update({ last_reminded_at: new Date().toISOString(), reminder_count: p.reminder_count + 1 })
+      .eq("id", p.id)
+      .eq("reminder_count", p.reminder_count);
+    await admin.from("document_events").insert({
+      document_id: doc.id,
+      organization_id: doc.organization_id,
+      type: "participant.reminded",
+      actor_name: p.name,
+      source: "mdsign",
+      data,
+    });
+  };
+
+  // Lembrete agrupado (SIGNDOC_BATCH_REMINDERS): um único e-mail do SignDoc para quem tem 2+
+  // lembretes vencidos da mesma organização (regras em _shared/reminder-groups.ts).
+  const split = splitReminders(due, batchRemindersEnabled());
+  const individual = [...split.individual];
+  for (const g of split.groups) {
+    try {
+      await signdoc.notifyPending([g.email]);
+      for (const d of g.items) await record(d, { automatic: true, grouped: true });
+      sent += g.items.length;
+      grouped++;
+    } catch (e) {
+      // Falhou o agrupado: segue com os lembretes individuais de sempre.
+      console.error("grouped reminder", e);
+      individual.push(...g.items);
+    }
+  }
+
+  for (const d of individual) {
+    try {
+      // E-mail próprio: o lembrete sai do MDSign (o motor não é acionado, para não dobrar).
+      if (!d.doc.own_email)
+        await signdoc.remind(d.doc.engine_document_id, d.p.engine_flow_action_id!);
+      await enqueueChannels(d.doc.id, [d.p.id], "reminder");
+      await record(d, { automatic: true });
+      sent++;
+    } catch (e) {
+      console.error("reminder", d.doc.id, d.p.id, e);
     }
   }
   // Lotes de envio em massa que ficaram em andamento (tela fechada): continua de onde parou.
@@ -165,7 +201,7 @@ Deno.serve(async (req) => {
       () => undefined,
     );
   return new Response(
-    JSON.stringify({ sent, bulk, retention, billing, growth, reconciled, alerts }),
+    JSON.stringify({ sent, grouped, bulk, retention, billing, growth, reconciled, alerts }),
     {
       status: 200,
       headers: { "Content-Type": "application/json" },

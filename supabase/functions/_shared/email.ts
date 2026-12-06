@@ -66,6 +66,8 @@ const T: Record<
     linkNote: string;
     ignore: string;
     footer: string;
+    others: string;
+    othersOne: string;
   }
 > = {
   pt: {
@@ -85,6 +87,8 @@ const T: Record<
       "O link é pessoal e vale por 7 dias. A verificação exigida (código, selfie ou certificado) acontece na própria assinatura.",
     ignore: "Se você não reconhece este envio, ignore este e-mail.",
     footer: "MDSign · assinatura eletrônica · Mundo Digital Tecnologia da Informação Ltda.",
+    others: "Você tem mais {n} documentos de {org} esperando por você.",
+    othersOne: "Você tem mais 1 documento de {org} esperando por você.",
   },
   en: {
     action: { signer: "sign", approver: "approve", witness: "sign as a witness" },
@@ -104,6 +108,8 @@ const T: Record<
       "This link is personal and valid for 7 days. The required verification (code, selfie or certificate) happens during signing.",
     ignore: "If you don't recognize this request, ignore this email.",
     footer: "MDSign · electronic signature · Mundo Digital Tecnologia da Informação Ltda.",
+    others: "You have {n} more documents from {org} waiting for you.",
+    othersOne: "You have 1 more document from {org} waiting for you.",
   },
   es: {
     action: { signer: "firmar", approver: "aprobar", witness: "firmar como testigo" },
@@ -123,6 +129,8 @@ const T: Record<
       "El enlace es personal y vale por 7 días. La verificación exigida (código, selfie o certificado) se hace en la propia firma.",
     ignore: "Si no reconoces este envío, ignora este correo.",
     footer: "MDSign · firma electrónica · Mundo Digital Tecnologia da Informação Ltda.",
+    others: "Tienes {n} documentos más de {org} esperando por ti.",
+    othersOne: "Tienes 1 documento más de {org} esperando por ti.",
   },
 };
 
@@ -147,6 +155,8 @@ export function signatureEmail(p: {
   docName: string;
   message?: string | null;
   link: string;
+  /** Outros documentos da mesma organização esperando por esta pessoa (0 = não mostra). */
+  others?: number;
 }) {
   const t = T[(p.locale as Locale) in T ? (p.locale as Locale) : "pt"];
   const action = t.action[p.role] ?? t.action["signer"]!;
@@ -163,6 +173,9 @@ export function signatureEmail(p: {
   const leadText = fill(lead, vals).replace(/<\/?b>/g, "");
   const message = p.message?.trim() ?? "";
   const button = t.button[p.role] ?? t.button["signer"]!;
+  const others = (p.others ?? 0) > 0
+    ? fill(p.others === 1 ? t.othersOne : t.others, { n: String(p.others), org: p.orgName })
+    : "";
 
   const subject = fill(t.subject[p.kind], { sender, doc: p.docName, action }).slice(0, 200);
   const htmlBody = `<!doctype html><html><body style="margin:0;background:#f4f2f8;font-family:Arial,Helvetica,sans-serif;color:#1f1a2e">
@@ -177,6 +190,7 @@ ${
     ? `<p style="margin:0 0 4px;color:#5b5570;font-size:14px">${html(t.message)}</p><p style="margin:0 0 16px;padding:12px;background:#f4f2f8;border-radius:8px;white-space:pre-line">${html(message)}</p>`
     : ""
 }
+${others ? `<p style="margin:0 0 16px;padding:10px 12px;background:#f4f2f8;border-radius:8px;font-size:14px">${html(others)}</p>` : ""}
 <p style="margin:24px 0" align="center"><a href="${html(p.link)}" style="display:inline-block;background:#9724C2;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:8px">${html(button)}</a></p>
 <p style="margin:0 0 8px;color:#5b5570;font-size:13px">${html(t.linkNote)}</p>
 <p style="margin:0;color:#5b5570;font-size:13px">${html(t.ignore)}</p>
@@ -188,6 +202,7 @@ ${
     "",
     leadText,
     ...(message ? ["", t.message, message] : []),
+    ...(others ? ["", others] : []),
     "",
     `${button}: ${p.link}`,
     "",

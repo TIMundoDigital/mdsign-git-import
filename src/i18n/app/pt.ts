@@ -1204,6 +1204,11 @@ const pt = {
       queueTitle: "Documento {n} de {total}",
       queueDone: "Fila concluída",
       queueSummary: "{n} de {total} documentos assinados ou aprovados.",
+      queueResult: "{done} concluído(s) · {skipped} pulado(s) · {failed} com erro.",
+      queueRetrySkipped: "Voltar aos pulados ({n})",
+      queueCertificate: "Este documento pede certificado digital (A1 ou A3).",
+      queueCertificateStart:
+        "A partir daqui, os documentos pedem certificado digital: deixe o token ou o A1 à mão para assinar todos em sequência.",
       skip: "Pular este",
       stop: "Parar",
       refuseTitle: "Devolver {n} documento(s) para correção",
@@ -1264,7 +1269,7 @@ const pt = {
     batchLinkHint:
       "O SignDoc envia para o seu e-mail um único link. Por ele você assina e aprova todos os pendentes de uma vez, sem login.",
     batchLinkSent:
-      "Enviamos para {email} um e-mail do SignDoc com um link para assinar e aprovar tudo de uma vez. Confira também o lixo eletrônico.",
+      'Enviamos para {email} o e-mail "Documentos aguardam sua ação", de noreply@s.signdocmd.com.br. Abra logo: o link vence. Se não aparecer, confira o lixo eletrônico.',
     tabs: { all: "Todos", waiting: "Aguardando", forMe: "Para mim", concluded: "Concluídos" },
     empty: "Nenhum documento por aqui ainda.",
     emptyAction: "Assinar um documento",

@@ -271,6 +271,13 @@ export const signdoc = {
 /** Lote sem login do SignDoc (3.3+, PublicBatchSignatureEnabled): segredo SIGNDOC_PUBLIC_BATCH=true. */
 export const publicBatchEnabled = () => Deno.env.get("SIGNDOC_PUBLIC_BATCH") === "true";
 
+/**
+ * Lembrete agrupado pelo SignDoc para quem tem 2+ lembretes vencidos da mesma organização:
+ * SIGNDOC_BATCH_REMINDERS=true. Desligado por padrão: só faz sentido com o lote público do
+ * SignDoc ligado (General:PublicBatchSignatureEnabled).
+ */
+export const batchRemindersEnabled = () => Deno.env.get("SIGNDOC_BATCH_REMINDERS") === "true";
+
 /** Status do motor → status do MDSign. */
 export function mapDocumentStatus(status: EngineDocument["status"]) {
   switch (status) {

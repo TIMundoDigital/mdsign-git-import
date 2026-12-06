@@ -1194,6 +1194,11 @@ const es: AppMessages = {
       queueTitle: "Documento {n} de {total}",
       queueDone: "Cola terminada",
       queueSummary: "{n} de {total} documentos firmados o aprobados.",
+      queueResult: "{done} concluido(s) · {skipped} omitido(s) · {failed} con error.",
+      queueRetrySkipped: "Volver a los omitidos ({n})",
+      queueCertificate: "Este documento requiere certificado digital (A1 o A3).",
+      queueCertificateStart:
+        "A partir de aquí, los documentos requieren certificado digital: ten a mano el token o el A1 para firmarlos todos en secuencia.",
       skip: "Saltar este",
       stop: "Detener",
       refuseTitle: "Devolver {n} documento(s) para corrección",
@@ -1254,7 +1259,7 @@ const es: AppMessages = {
     batchLinkHint:
       "SignDoc envía a tu correo un único enlace. Con él firmas y apruebas todos los pendientes de una vez, sin iniciar sesión.",
     batchLinkSent:
-      "Enviamos a {email} un correo de SignDoc con un enlace para firmar y aprobar todo de una vez. Revisa también la carpeta de spam.",
+      'Enviamos a {email} el correo "Documentos aguardam sua ação" (documentos que esperan tu acción) de noreply@s.signdocmd.com.br. Ábrelo pronto: el enlace vence. Si no aparece, revisa la carpeta de spam.',
     tabs: { all: "Todos", waiting: "Pendientes", forMe: "Para mí", concluded: "Concluidos" },
     empty: "Todavía no hay documentos aquí.",
     emptyAction: "Firmar un documento",

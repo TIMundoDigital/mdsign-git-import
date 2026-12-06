@@ -173,6 +173,38 @@ export async function ownEmailFor(organizationId: string, createdBy: string | nu
   return Boolean(pa);
 }
 
+/**
+ * Quantos outros documentos pendentes da mesma organização esperam por este e-mail (a vez da
+ * pessoa já chegou). O convite avisa, para ela não achar que só há um.
+ */
+export async function otherPending(email: string, organizationId: string, documentId: string) {
+  const addr = email.trim().toLowerCase();
+  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(addr)) return 0;
+  const { data: rows } = await admin
+    .from("document_participants")
+    .select("document_id, email")
+    .eq("status", "pending")
+    .ilike("email", addr);
+  // No ilike o "_" é curinga: confere o endereço exato.
+  const ids = [
+    ...new Set(
+      (rows ?? [])
+        .filter((r) => String(r.email).trim().toLowerCase() === addr)
+        .map((r) => r.document_id as string)
+        .filter((id) => id !== documentId),
+    ),
+  ];
+  if (!ids.length) return 0;
+  const { data: docs } = await admin
+    .from("documents")
+    .select("id")
+    .in("id", ids)
+    .eq("organization_id", organizationId)
+    .eq("status", "pending")
+    .is("deleted_at", null);
+  return (docs ?? []).length;
+}
+
 /** Enfileira e-mails do MDSign (só em documentos criados com o e-mail próprio). */
 export async function enqueueEmail(
   documentId: string,
@@ -452,6 +484,9 @@ async function sendQueue(
           documentId: n.document_id,
           participantId: p.id,
         });
+        const others = await otherPending(p.email, n.organization_id, n.document_id).catch(
+          () => 0,
+        );
         const mail = signatureEmail({
           kind: n.kind,
           locale: recipientLocale.get(p.email.trim().toLowerCase()) ?? d.email_locale,
@@ -462,6 +497,7 @@ async function sendQueue(
           docName: d.name,
           message: n.kind === "reminder" ? null : d.message,
           link: signLink.url,
+          others,
         });
         const id = await sendEmail({ to: p.email, ...mail, idempotencyKey: n.id });
         await recordSent(id);

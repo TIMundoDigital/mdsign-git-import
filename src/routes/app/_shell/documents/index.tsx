@@ -32,6 +32,7 @@ import { selectClass } from "@/app/ui";
 import {
   documentSelect,
   formatDate,
+  needsCertificate,
   pendingQueue,
   formatDay,
   humanStatus,
@@ -289,6 +290,7 @@ function DocumentsPage() {
       {queue && (
         <SigningQueue
           docs={queue}
+          isCertificate={(d) => needsCertificate(myAction(d))}
           onClose={() => {
             setQueue(null);
             after();
@@ -514,7 +516,7 @@ function DocumentsPage() {
                 <Button
                   size="sm"
                   className="bg-brand hover:bg-brand-strong"
-                  onClick={() => setQueue(toSign)}
+                  onClick={() => setQueue(pendingQueue(toSign, myAction))}
                 >
                   <PenLine aria-hidden />
                   {t.documents.batch.sign} ({toSign.length})
@@ -524,7 +526,7 @@ function DocumentsPage() {
                 <Button
                   size="sm"
                   className="bg-brand hover:bg-brand-strong"
-                  onClick={() => setQueue(toApprove)}
+                  onClick={() => setQueue(pendingQueue(toApprove, myAction))}
                 >
                   <CheckCheck aria-hidden />
                   {t.documents.batch.approve} ({toApprove.length})
