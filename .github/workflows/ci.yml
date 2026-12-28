@@ -33,7 +33,10 @@ jobs:
         # GHSA-fc5q-39xc-vjpf (picomatch <= 4.0.7, ReDoS): só ferramentas de build e teste (Vite,
         # Vitest, ESLint, TanStack), nada no site publicado; sem versão corrigida em 17/11/2026.
         # Retirar o --ignore quando sair o picomatch corrigido.
-        run: bun audit --audit-level=high --ignore=GHSA-fc5q-39xc-vjpf
+        # GHSA-wp8c-jm64-5g84 (parse5 7.x, negação de serviço): só no jsdom dos testes, nada no
+        # site publicado; a correção é o parse5 8, que só vem com o jsdom 31, incompatível com o
+        # Node atual (28/12/2026). Retirar o --ignore ao atualizar o jsdom.
+        run: bun audit --audit-level=high --ignore=GHSA-fc5q-39xc-vjpf --ignore=GHSA-wp8c-jm64-5g84
 
   # Funções do servidor (Deno): tipos das 22 funções e testes da lógica (sem rede, sem banco).
   # Roda numa cópia da pasta supabase: o Deno não deve tocar o node_modules da raiz.
