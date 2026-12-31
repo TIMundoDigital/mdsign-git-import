@@ -3,7 +3,7 @@
 #   1. Vault do banco (`mdsign_cron_secret`), lido pelas rotinas pg_cron;
 #   2. segredo das funções (`CRON_SECRET`), conferido por reminders-run e webhooks-run.
 # A senha é gerada aqui e nunca aparece na tela, no repositório nem no histórico do terminal.
-# Requer o projeto ligado (npx supabase link) e Supabase CLI 2.79 ou mais nova (db query).
+# Requer o projeto ligado (npx supabase link) e Supabase CLI 3 (db query --remote --yes).
 # Uso: bash scripts/cron-secret.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -32,7 +32,7 @@ begin
   end if;
 end \$\$;
 SQL
-npx supabase db query --linked -f "$TMP_DIR/vault.sql" >/dev/null
+npx supabase db query --remote --yes -f "$TMP_DIR/vault.sql" >/dev/null
 
 # 2. Segredo das funções.
 printf 'CRON_SECRET=%s\n' "$SECRET" > "$TMP_DIR/cron.env"

@@ -35,7 +35,7 @@ export const siteConfig = {
    */
   leadEndpoint:
     optional(env.VITE_LEAD_ENDPOINT) ??
-    "https://vrksxqbopteeyeovdwpu.supabase.co/functions/v1/lead-submit",
+    "https://inpvvbcqbtggofterdjm.supabase.co/functions/v1/lead-submit",
   /** Google Tag Manager (opcional). */
   gtmId: optional(env.VITE_GTM_ID),
 

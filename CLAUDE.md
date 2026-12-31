@@ -24,15 +24,22 @@
 |---|---|
 | Repositório | GitHub `TIMundoDigital/mdsign-git-import`, branch `main` (é o que o Lovable sincroniza). `TIMundoDigital/roberta-MDSIGN` é a cópia da migração, sem ligação com o Lovable |
 | Front | Lovable, projeto `33353745-27fd-4380-8a2b-929ec05aac8b`, publicado em https://mdsign-new.lovable.app (push na `main` sincroniza; depois, **Publish → Update** no Lovable). O endereço antigo `mdsign.lovable.app` não é mais nosso e não deve constar em `ALLOWED_ORIGINS` nem nas URLs do Auth |
-| Supabase de **homologação** | projeto `vrksxqbopteeyeovdwpu` ("MDSign", us-east-1), transferido para a organização da MDTech em 11/11/2026 |
+| Supabase de **homologação** | projeto `inpvvbcqbtggofterdjm` ("MDSign_New", us-west-2), organização "TIMundoDigital's Org", criado em 31/12/2026 |
 | Supabase de **produção** | a criar em **sa-east-1** (São Paulo), ver `docs/migracao-sa-east-1.md` |
 | Motor | https://sign.signdocmd.com.br (SignDoc 3.3.1 desde 22/11/2026; antes 2.9), aplicação "MDSign" |
 
-- O projeto `vrksxqbopteeyeovdwpu` é o mesmo de antes da migração: em vez de copiar os dados, ele
-  foi transferido da conta pessoal para a organização da MDTech. Os valores padrão do código
-  (`src/lib/supabase.ts`, `src/config/site.ts`, `src/lib/security-headers.ts`) e os scripts
-  apontam para ele. Um build com `VITE_ENVIRONMENT=production` exige os endereços de produção e
-  recusa os da homologação (`src/config/build-check.ts`).
+- **31/12/2026: o projeto anterior (`vrksxqbopteeyeovdwpu`) foi apagado por engano**, sem cópia
+  (só havia contas de teste). O `MDSign_New` foi reconstruído do repositório: 70 migrações,
+  28 funções e o endereço das funções no Vault. Faltam os segredos (scripts), o SMTP do login,
+  depois o `config push` (modelos de e-mail exigem SMTP próprio), os webhooks externos e marcar o
+  Super Admin. A migração para sa-east-1 continua planejada.
+- Os valores padrão do código (`src/lib/supabase.ts`, `src/config/site.ts`,
+  `src/lib/security-headers.ts`) e os scripts apontam para o `MDSign_New`. As migrações antigas
+  ainda citam o endereço do projeto apagado (não editar: as rotinas leem o endereço do Vault). Um
+  build com `VITE_ENVIRONMENT=production` exige os endereços de produção e recusa os da
+  homologação (`src/config/build-check.ts`).
+- **Para não repetir:** só a responsável pode apagar projetos na organização; cópia periódica
+  do banco (`docs/runbook.md`, "Cópia de segurança") guardada no cofre corporativo.
 - Em 18/11/2026: 70 migrações no repositório, 28 funções e os 13 segredos de sempre.
 - Publicação, conferência e recuperação: **`docs/runbook.md`**. Auditoria de 17/11/2026:
   `AUDITORIA-MDSIGN.md` (fora do Git).

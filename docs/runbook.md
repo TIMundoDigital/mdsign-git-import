@@ -23,7 +23,7 @@ Mantenha este arquivo atualizado a cada mudança de ambiente, de segredo ou de p
 |---|---|---|
 | Código | GitHub `TIMundoDigital/mdsign-git-import`, ramo `main` | responsável e segundo responsável (escrita) |
 | Site | Lovable, projeto `33353745-27fd-4380-8a2b-929ec05aac8b`, publicado em https://mdsign-new.lovable.app | idem (só para **Publish → Update**) |
-| Banco, funções e segredos | Supabase, projeto `vrksxqbopteeyeovdwpu` (homologação, us-east-1), organização da MDTech | idem (Owner ou Developer) |
+| Banco, funções e segredos | Supabase, projeto `inpvvbcqbtggofterdjm` (homologação "MDSign_New", us-west-2), organização da MDTech | idem (Owner ou Developer) |
 | Motor de assinatura | SignDoc, https://sign.signdocmd.com.br, aplicação "MDSign" | administrador do SignDoc |
 | E-mail | Resend, domínio `mail.mundodigitaltech.com.br` (DNS na HostGator) | idem |
 | Cobrança | Asaas **Sandbox** | idem |
@@ -61,7 +61,7 @@ npx supabase login
 ```
 
 ```bash
-npx supabase link --project-ref vrksxqbopteeyeovdwpu
+npx supabase link --project-ref inpvvbcqbtggofterdjm
 ```
 
 O `login` abre o navegador. O `link` pede a senha do banco, que fica no cofre e só deve ser
@@ -135,7 +135,7 @@ git worktree add /tmp/mdsign-volta <commit-bom>
 ```
 
 ```bash
-cd /tmp/mdsign-volta && npx supabase link --project-ref vrksxqbopteeyeovdwpu && npx supabase functions deploy <funcao> --use-api
+cd /tmp/mdsign-volta && npx supabase link --project-ref inpvvbcqbtggofterdjm && npx supabase functions deploy <funcao> --use-api
 ```
 
 ```bash

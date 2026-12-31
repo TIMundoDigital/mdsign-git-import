@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-REF="vrksxqbopteeyeovdwpu"
+REF="inpvvbcqbtggofterdjm"
 echo "URL do webhook no Resend: https://${REF}.supabase.co/functions/v1/resend-webhook"
 echo
 read -r -s -p "Cole o Signing secret do Resend (whsec_...) e tecle Enter: " SECRET

@@ -12,7 +12,7 @@ export const REQUIRED_IN_PRODUCTION = [
 ] as const;
 
 /** Projeto Supabase de homologação (não pode aparecer num build de produção). */
-export const HOMOLOGATION_REF = "vrksxqbopteeyeovdwpu";
+export const HOMOLOGATION_REF = "inpvvbcqbtggofterdjm";
 
 /** Devolve os problemas encontrados (lista vazia = pode seguir). */
 export function productionConfigProblems(env: Record<string, string | undefined>): string[] {

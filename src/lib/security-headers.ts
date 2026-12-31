@@ -27,7 +27,7 @@ const LOVABLE_EDITOR = ["https://lovable.dev", "https://*.lovable.dev"];
 
 export function contentSecurityPolicy(dev = false) {
   const supabase = (
-    import.meta.env.VITE_SUPABASE_URL?.trim() || "https://vrksxqbopteeyeovdwpu.supabase.co"
+    import.meta.env.VITE_SUPABASE_URL?.trim() || "https://inpvvbcqbtggofterdjm.supabase.co"
   ).replace(/\/$/, "");
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],

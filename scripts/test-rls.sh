@@ -14,4 +14,4 @@ trap 'rm -f "$sql"' EXIT
   echo "rollback;"
 } > "$sql"
 
-npx supabase db query --linked -f "$sql"
+npx supabase db query --remote --yes -f "$sql"
