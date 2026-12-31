@@ -181,6 +181,8 @@ export function installFakeBackend(opts: {
     claim_engine_events: () => [],
     user_id_by_email: () => null,
     feature_enabled: () => false,
+    // Verificação em duas etapas: sessão confirmada (ou sem segundo fator ativado).
+    mfa_ok: () => true,
     // Auditoria: guarda as chamadas para o teste conferir.
     write_audit_as: (args) => {
       (tables["audit_calls"] ??= []).push({ ...args });

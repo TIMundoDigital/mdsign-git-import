@@ -1390,6 +1390,7 @@ const es: AppMessages = {
     nothing_to_sign: "No tienes firma ni aprobación pendiente en este documento.",
     batch_link_too_soon:
       "Pediste este enlace hace poco. Revisa la bandeja de entrada y el spam, o inténtalo de nuevo en 5 minutos.",
+    mfa_required: "Confirma el código de verificación en dos pasos para continuar.",
     feature_unavailable: "Esta función aún no está disponible.",
     not_your_turn:
       "Tu turno en este documento aún no ha llegado: sigue el orden definido por quien lo envió. Recibirás un aviso cuando sea tu turno.",

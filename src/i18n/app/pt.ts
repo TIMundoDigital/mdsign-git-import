@@ -1397,6 +1397,7 @@ const pt = {
     nothing_to_sign: "Você não tem assinatura ou aprovação pendente neste documento.",
     batch_link_too_soon:
       "Você pediu esse link há pouco. Confira a caixa de entrada e o lixo eletrônico, ou tente de novo em 5 minutos.",
+    mfa_required: "Confirme o código da verificação em duas etapas para continuar.",
     feature_unavailable: "Este recurso ainda não está disponível.",
     not_your_turn:
       "A sua vez neste documento ainda não chegou: ele segue a ordem definida por quem enviou. Você será avisado quando chegar a sua vez.",

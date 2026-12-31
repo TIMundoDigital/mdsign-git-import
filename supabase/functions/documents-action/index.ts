@@ -114,6 +114,10 @@ export const BATCH_LINK_INTERVAL_MS = 5 * 60 * 1000;
  */
 async function batchLink(caller: Caller) {
   if (!publicBatchEnabled()) throw new AppError("feature_unavailable", 404);
+  // Esta ação usa o cliente do servidor (sem RLS): confere aqui a verificação em duas etapas,
+  // como o banco faz nas demais (mfa_ok: quem ativou precisa da sessão confirmada).
+  const { data: mfaOk } = await caller.asUser.rpc("mfa_ok");
+  if (mfaOk !== true) throw new AppError("mfa_required", 403);
   const raw = caller.user.email?.toLowerCase() ?? "";
   // O e-mail entra num filtro do PostgREST: só caracteres comuns de endereço (sem vírgula etc.).
   const email = /^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(raw) ? raw : "";
@@ -155,7 +159,7 @@ async function batchLink(caller: Caller) {
 
   const emails = [...new Set(mine.map((p) => String(p.email).trim().toLowerCase()))];
   await signdoc.notifyPending(emails);
-  await admin.from("document_events").insert(
+  const { error: logError } = await admin.from("document_events").insert(
     mine.map((p) => ({
       document_id: p.document_id,
       organization_id: orgOf.get(p.document_id as string),
@@ -166,6 +170,8 @@ async function batchLink(caller: Caller) {
       data: { participant: p.id, user: caller.user.id },
     })),
   );
+  // Sem o evento, o limite de 5 minutos não vê este pedido: fica registrado no log.
+  if (logError) console.error("batch-link: evento não gravado", logError.message);
   return { documents: orgOf.size, emails };
 }
 

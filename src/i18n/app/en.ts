@@ -1371,6 +1371,7 @@ const en: AppMessages = {
     nothing_to_sign: "You have no pending signature or approval on this document.",
     batch_link_too_soon:
       "You requested this link a moment ago. Check your inbox and spam folder, or try again in 5 minutes.",
+    mfa_required: "Enter your two-step verification code to continue.",
     feature_unavailable: "This feature is not available yet.",
     not_your_turn:
       "Your turn on this document has not come yet: it follows the order set by the sender. You will be notified when it is your turn.",

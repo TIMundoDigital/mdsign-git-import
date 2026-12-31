@@ -40,8 +40,9 @@ const part = (id: string, documentId: string, extra: Record<string, unknown>) =>
   ...extra,
 });
 
-function scenario() {
+function scenario(mfaOk = true) {
   return installFakeBackend({
+    rpc: { mfa_ok: () => mfaOk },
     users: { "token-bia": BIA, "token-caio": CAIO },
     tables: {
       profiles: [
@@ -126,6 +127,26 @@ Deno.test("lote: sem pendência, nada é enviado", async () => {
     assertEquals(r.status, 409);
     assertEquals((await r.json()).error, "nothing_to_sign");
     assertEquals(fake.engine.notifyPending, undefined);
+  } finally {
+    fake.restore();
+    Deno.env.delete("SIGNDOC_PUBLIC_BATCH");
+  }
+});
+
+Deno.test("lote: quem ativou as duas etapas precisa da sessão confirmada", async () => {
+  Deno.env.set("SIGNDOC_PUBLIC_BATCH", "true");
+  const fake = scenario(false);
+  try {
+    const r = await call("token-bia");
+    assertEquals(r.status, 403);
+    assertEquals((await r.json()).error, "mfa_required");
+    assertEquals(fake.engine.notifyPending, undefined, "nenhum e-mail pedido ao SignDoc");
+    assertEquals(
+      (fake.tables["document_events"] ?? []).filter(
+        (e) => e["type"] === "participant.batch_link_requested",
+      ).length,
+      0,
+    );
   } finally {
     fake.restore();
     Deno.env.delete("SIGNDOC_PUBLIC_BATCH");
