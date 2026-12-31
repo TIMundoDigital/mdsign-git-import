@@ -30,9 +30,26 @@
 
 - **31/12/2026: o projeto anterior (`vrksxqbopteeyeovdwpu`) foi apagado por engano**, sem cópia
   (só havia contas de teste). O `MDSign_New` foi reconstruído do repositório: 70 migrações,
-  28 funções e o endereço das funções no Vault. Faltam os segredos (scripts), o SMTP do login,
-  depois o `config push` (modelos de e-mail exigem SMTP próprio), os webhooks externos e marcar o
-  Super Admin. A migração para sa-east-1 continua planejada.
+  28 funções e o endereço das funções no Vault. A migração para sa-east-1 continua planejada.
+- **Estado do `MDSign_New` em 31/12/2026 (homologação pronta para uso):**
+  - Feito: 73 tabelas com RLS, 4 rotinas (com `mdsign_functions_url` e `mdsign_cron_secret` no
+    Vault, rodando sem 401), SMTP do login pelo Resend salvo no painel, `config push` aplicado
+    (análise e vetores do Storage desligados no `config.toml`: exigem plano pago), webhook do
+    SignDoc (Organizações → MDSign Plataforma → Integração → Webhooks, cabeçalho `X-Api-Key`)
+    e webhook do Resend repontados, Super Admin marcado (`platform_admins`) e duas etapas ativas.
+  - Segredos gravados: `ALLOWED_ORIGINS` (`https://mdsign-new.lovable.app,http://localhost:5188`),
+    `ASAAS_ENV=sandbox`, `CRON_SECRET`, `EMAIL_FROM`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`,
+    `SIGNDOC_ADMIN_API_KEY`, `SIGNDOC_API_KEY`, `SIGNDOC_WEBHOOK_TOKEN`, `SIGNDOC_AUTH_METHODS`,
+    `SIGNDOC_PUBLIC_BATCH=true`. Para gravar outro sem mostrar o valor:
+    `bash scripts/set-secret.sh NOME [--gerar]`.
+  - Teste de ponta a ponta feito em 31/12/2026 pela responsável (PDF de teste, sem dados
+    pessoais): envio ao SignDoc, assinatura, webhook e documento concluído, sem erros do motor.
+    A conferência do motor continua sem o contexto de segurança (igual a 18/11, ver
+    `docs/niveis-de-autenticacao.md`).
+  - **Falta:** Asaas Sandbox (`ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN` e repontar o webhook pelo
+    Super Admin) e WhatsApp (`BOTCONVERSA_API_KEY`, `scripts/whatsapp-webhook-secret.sh` e
+    repontar o BotConversa); suíte de RLS no projeto novo (com o "sim"); revogar as chaves antigas
+    da aplicação "MDSign Backend" no SignDoc.
 - Os valores padrão do código (`src/lib/supabase.ts`, `src/config/site.ts`,
   `src/lib/security-headers.ts`) e os scripts apontam para o `MDSign_New`. As migrações antigas
   ainda citam o endereço do projeto apagado (não editar: as rotinas leem o endereço do Vault). Um
@@ -40,7 +57,8 @@
   homologação (`src/config/build-check.ts`).
 - **Para não repetir:** só a responsável pode apagar projetos na organização; cópia periódica
   do banco (`docs/runbook.md`, "Cópia de segurança") guardada no cofre corporativo.
-- Em 18/11/2026: 70 migrações no repositório, 28 funções e os 13 segredos de sempre.
+- Em 31/12/2026: 70 migrações no repositório e 28 funções; 9 dos 13 segredos gravados no
+  projeto novo, mais as chaves de liberação (faltam os do Asaas e do WhatsApp).
 - Publicação, conferência e recuperação: **`docs/runbook.md`**. Auditoria de 17/11/2026:
   `AUDITORIA-MDSIGN.md` (fora do Git).
 - A `20261016180000_rotinas_endereco_no_cofre.sql` faz as rotinas lerem o endereço das funções do
