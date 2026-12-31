@@ -136,7 +136,8 @@ enabled = true
 # Store analytical data in S3 for running ETL jobs over Iceberg Catalog
 # This feature is only available on the hosted platform.
 [storage.analytics]
-enabled = true
+# Desligado: exige plano pago e o MDSign não usa.
+enabled = false
 max_namespaces = 10
 max_tables = 10
 max_catalogs = 2
@@ -146,7 +147,8 @@ max_catalogs = 2
 
 # Store vector embeddings in S3 for large and durable datasets
 [storage.vector]
-enabled = true
+# Desligado: exige plano pago e o MDSign não usa.
+enabled = false
 max_buckets = 10
 max_indexes = 5
 
